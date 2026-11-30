@@ -1,3 +1,9 @@
+super-clipboard (1.13.0) unstable; urgency=medium
+
+  * Record password manager copies, add a setting to skip them.
+
+ -- Sacid Sezgin <noreply@localhost>  Mon, 30 Nov 2026 16:15:04 +0000
+
 super-clipboard (1.12.0) unstable; urgency=medium
 
   * Add a comment to an entry in the preview.
