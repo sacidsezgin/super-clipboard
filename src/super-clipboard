@@ -77,6 +77,7 @@ DEFAULT_CONFIG = {
     "expire_days": 30,                 # delete unpinned entries older than this; 0 = never
     "sensitive_clear_minutes": 0,      # delete unpinned sensitive entries older than this; 0 = never
     "exclude_apps": [],                # program names whose copies are not recorded (X11/XWayland only)
+    "skip_confidential": False,        # True: do not record copies that a password manager marks as confidential
     "paste_formatted": False,          # False: plain text by default, extra button pastes formatted
     "hotkey": "<Super>v",              # GTK accelerator that opens the panel
     "check_updates": True,             # look for new releases on GitHub
@@ -132,6 +133,9 @@ STRINGS = {
                             "Only works for programs that run under X11 or XWayland; copies from "
                             "native Wayland programs cannot be traced. Started from a terminal, "
                             "Super Clipboard prints the name of each copy's source.",
+        "set_skip_confidential": "Do not record copies marked as confidential",
+        "set_skip_confidential_note": "Password managers such as KeePassXC and 1Password mark their "
+                                      "copies this way. Off: these copies are recorded like any other.",
         "set_remember": "Remember the panel position per monitor",
         "set_reset_pos": "Forget saved positions",
         "set_paste": "Paste right away when picking an entry",
@@ -204,6 +208,9 @@ STRINGS = {
                             "Funktioniert nur für Programme unter X11 oder XWayland; Kopien aus "
                             "nativen Wayland-Programmen lassen sich nicht zuordnen. Im Terminal "
                             "gestartet, gibt Super Clipboard den Namen der Quelle jeder Kopie aus.",
+        "set_skip_confidential": "Als vertraulich markierte Kopien nicht aufzeichnen",
+        "set_skip_confidential_note": "Passwort-Manager wie KeePassXC und 1Password markieren ihre "
+                                      "Kopien so. Aus: Diese Kopien werden wie alle anderen aufgezeichnet.",
         "set_remember": "Fensterposition pro Monitor merken",
         "set_reset_pos": "Gemerkte Positionen vergessen",
         "set_paste": "Beim Auswählen sofort einfügen",
@@ -2831,6 +2838,14 @@ class SettingsWindow(Gtk.Window):
         grid.attach(exnote, 0, self._line, 2, 1)
         self._line += 1
 
+        self.skip_confidential = Gtk.Switch(active=cfg["skip_confidential"])
+        self._add(grid, "set_skip_confidential", self.skip_confidential)
+        scnote = Gtk.Label(label=_("set_skip_confidential_note"), xalign=0, wrap=True)
+        scnote.set_max_width_chars(48)
+        scnote.get_style_context().add_class("dim-label")
+        grid.attach(scnote, 0, self._line, 2, 1)
+        self._line += 1
+
         self.remember = Gtk.Switch(active=cfg["remember_position"])
         self._add(grid, "set_remember", self.remember)
         self.reset_positions = Gtk.Button(label=_("set_reset_pos"))
@@ -3038,6 +3053,7 @@ class SettingsWindow(Gtk.Window):
         cfg["expire_days"] = self.expire_days.get_value_as_int()
         cfg["sensitive_clear_minutes"] = self.sensitive_clear.get_value_as_int()
         cfg["exclude_apps"] = clean_app_names(self.exclude_apps.get_text().split(","))
+        cfg["skip_confidential"] = self.skip_confidential.get_active()
         cfg["remember_position"] = self.remember.get_active()
         cfg["paste_on_select"] = self.paste.get_active()
         cfg["paste_formatted"] = self.formatted.get_active()
@@ -3302,8 +3318,10 @@ class SuperClipboard(Gtk.Application):
 
     def _on_targets(self, clipboard, atoms, *_rest):
         names = {atom.name() for atom in atoms} if atoms else set()
-        if not names or self.SECRET_TARGET in names:
-            return  # empty, or flagged as a secret by a password manager
+        if not names:
+            return
+        if self.cfg["skip_confidential"] and self.SECRET_TARGET in names:
+            return  # flagged as confidential by a password manager, and the user asked to skip those
         source = self._source.names()
         if source:
             log("copy from:", ", ".join(sorted(source)))

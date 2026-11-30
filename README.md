@@ -156,6 +156,7 @@ The most important settings are in the settings window (gear in the window heade
 | `expire_days` | 30 | Unpinned entries that are older are deleted; 0 = never, at most 3650. Window: "Delete entries after (days)" |
 | `sensitive_clear_minutes` | 0 | Unpinned entries in the Sensitive tab that are older than this many minutes are deleted; 0 = never, at most 10080. Independent of `expire_days`. Window: "Delete sensitive entries after (minutes)" |
 | `exclude_apps` | `[]` | Program names whose copies are not recorded, for example `["keepassxc", "bitwarden"]`; the names are compared with the process name and the executable's file name, ignoring case. Only works for programs that run under X11 or XWayland, see "Limits". Window: "Do not record copies from these programs" (names separated by commas) |
+| `skip_confidential` | false | Do not record copies that a password manager marks as confidential (`x-kde-passwordManagerHint`; KeePassXC and 1Password do this). Off: they are recorded like any other copy. Window: "Do not record copies marked as confidential" |
 | `remember_position` | true | Remember the window position per monitor. Window: "Remember the panel position per monitor" |
 | `paste_on_select` | true | Paste immediately when selecting; off = the entry is only placed on the clipboard. Window: "Paste right away when picking an entry" |
 | `paste_shortcut` | `shift+insert` | Key that Super Clipboard sends to paste: `shift+insert`, `ctrl+v` or `ctrl+shift+v`. Window: "Shortcut used for pasting" |
@@ -190,7 +191,7 @@ Super Clipboard stores everything locally in your home directory. Its only netwo
 
 **What is not recorded.**
 
-- Copies that a password manager marks as confidential (`x-kde-passwordManagerHint`). KeePassXC does this; whether another manager does depends on that manager.
+- Only if you turn on "Do not record copies marked as confidential" (`skip_confidential`, off by default): copies that a password manager marks as confidential (`x-kde-passwordManagerHint`). KeePassXC and 1Password do this; whether another manager does depends on that manager.
 - Copies from the programs listed under "Do not record copies from these programs" (`exclude_apps`), as far as the source can be told, see "Limits".
 - Empty texts or texts consisting only of whitespace.
 - Texts over 1,000,000 characters and images over 40 million pixels (adjustable in `config.json`).
@@ -240,7 +241,7 @@ Super Clipboard is a small tool, and some things it cannot do, by design or for 
 - **Files.** Super Clipboard does not store copied files as files; depending on the file manager, at most their path appears as text.
 - **Formatting.** Only HTML is stored, no RTF. Whether the target application accepts the formatting is up to that application.
 - **Detection of sensitive data.** It is based on patterns and is sometimes wrong. You can correct it per entry with the lock button or Ctrl+L. The masking protects only the display, not the file and not the search.
-- **Password managers.** Only copies with a confidentiality hint are skipped, plus those from programs you put on the exclusion list. Without either, Super Clipboard records what was copied.
+- **Password managers.** Super Clipboard records what was copied, including passwords from a password manager (they then land in `history.json` in plain text). Copies with a confidentiality hint are skipped only if you turn on "Do not record copies marked as confidential"; copies from programs on the exclusion list are skipped as well.
 - **Excluding programs.** This is a complement to the hint, not a guarantee. The source of a copy is only known for programs that run under X11 or XWayland (in an X11 session: all of them). On Wayland, a copy from a native Wayland program is owned by the compositor, so Super Clipboard sees `gnome-shell` and cannot tell which program it came from; such copies are always recorded, and putting `gnome-shell` on the list would exclude every one of them. Which programs are native Wayland differs by program and version; the log line described next shows `gnome-shell` for those. To find a program's name, start Super Clipboard in a terminal (`super-clipboard --quit; super-clipboard`) and copy something in that program: the line `copy from: …` shows its names. Programs in a Flatpak or Snap sandbox may show a different name than their package name. It needs the X-Resource extension (`libxres1`); without it nothing is excluded.
 - **Pasting without /dev/uinput.** On Wayland Super Clipboard then cannot send a key. The entry is on the clipboard, and the footer of the window says that you must paste yourself with Ctrl+V. On X11, `xdotool` helps.
 - **Window on Wayland.** It appears centered on the monitor with the mouse pointer; placing it at the pointer is only available on X11. Whether the window gets keyboard focus immediately when opening is decided by the desktop.

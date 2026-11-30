@@ -23,10 +23,11 @@ for Zorin OS (GNOME, Wayland or X11) and other Ubuntu-based desktops.
 | Esc            | close                                         |
 | drag header    | move the panel                                |
 
-Text and images are recorded. Entries that a password manager marks as
-secret (KeePassXC and others) are skipped, and so are copies from programs you
-list in the settings (`exclude_apps`; only programs running under X11 or
-XWayland can be told apart, native Wayland programs cannot).
+Text and images are recorded. Copies that a password manager marks as
+confidential (KeePassXC, 1Password) are skipped only if you turn that on in the
+settings (`skip_confidential`); copies from programs you list in the settings
+(`exclude_apps`; only programs running under X11 or XWayland can be told apart,
+native Wayland programs cannot) are always skipped.
 
 ## Preview and editing
 
